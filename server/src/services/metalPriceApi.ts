@@ -8,14 +8,6 @@ type LatestResponse = {
   rates: Record<string, number>;
 };
 
-type TimeframeResponse = {
-  success: boolean;
-  start_date: string;
-  end_date: string;
-  base: string;
-  rates: Record<string, Record<string, number>>;
-};
-
 type HourlyResponse = {
   success: boolean;
   base: string;
@@ -67,16 +59,7 @@ export class MetalPriceApiClient {
       return this.getHourlyHistory();
     }
 
-    const endDate = new Date();
-    const startDate = this.daysAgo(rangeDays[range] - 1);
-    const data = await this.request<TimeframeResponse>('timeframe', {
-      start_date: this.formatDate(startDate),
-      end_date: this.formatDate(endDate),
-      base: 'USD',
-      currencies: 'XAU,CNY'
-    });
-
-    return this.toChartPoints(data.rates);
+    return this.getDailyHistory(rangeDays[range]);
   }
 
   private async getHourlyHistory(): Promise<GoldChartPoint[]> {
@@ -122,6 +105,22 @@ export class MetalPriceApiClient {
       .filter((point): point is GoldChartPoint => point !== null);
   }
 
+  private async getDailyHistory(days: number): Promise<GoldChartPoint[]> {
+    const dates = Array.from({ length: days }, (_, index) => this.formatDate(this.daysAgo(days - index - 1)));
+    const snapshots = await Promise.all(
+      dates.map(async (date) => {
+        const data = await this.request<LatestResponse>(date, {
+          base: 'USD',
+          currencies: 'XAU,CNY'
+        });
+
+        return this.toChartPoint(`${date}T00:00:00.000Z`, data.rates);
+      })
+    );
+
+    return snapshots;
+  }
+
   private async request<T>(endpoint: string, params: Record<string, string>): Promise<T> {
     const url = new URL(`${this.baseUrl.replace(/\/$/, '')}/${endpoint}`);
     url.searchParams.set('api_key', this.apiKey);
@@ -145,6 +144,16 @@ export class MetalPriceApiClient {
   }
 
   private toSnapshot(timestamp: string, rates: Record<string, number>): Snapshot {
+    const point = this.toChartPoint(timestamp, rates);
+
+    return {
+      timestamp: point.timestamp,
+      usdPerOunce: point.usdPerOunce,
+      cnyPerOunce: point.cnyPerOunce
+    };
+  }
+
+  private toChartPoint(timestamp: string, rates: Record<string, number>): GoldChartPoint {
     const xauRate = rates.XAU;
     const cnyRate = rates.CNY;
 
@@ -152,35 +161,14 @@ export class MetalPriceApiClient {
       throw new ApiError(502, 'Provider payload is missing XAU or CNY rates');
     }
 
-    const usdPerOunce = 1 / xauRate;
-    const cnyPerOunce = cnyRate / xauRate;
+    const date = new Date(timestamp);
 
     return {
-      timestamp,
-      usdPerOunce,
-      cnyPerOunce
+      timestamp: date.toISOString(),
+      label: this.formatLabel(date),
+      usdPerOunce: 1 / xauRate,
+      cnyPerOunce: cnyRate / xauRate
     };
-  }
-
-  private toChartPoints(rateMap: Record<string, Record<string, number>>): GoldChartPoint[] {
-    return Object.entries(rateMap)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([timestamp, rates]) => {
-        const xauRate = rates.XAU;
-        const cnyRate = rates.CNY;
-
-        if (!xauRate || !cnyRate) {
-          throw new ApiError(502, `Provider payload is missing XAU or CNY rates for ${timestamp}`);
-        }
-
-        const date = new Date(timestamp);
-        return {
-          timestamp: date.toISOString(),
-          label: this.formatLabel(date),
-          usdPerOunce: 1 / xauRate,
-          cnyPerOunce: cnyRate / xauRate
-        };
-      });
   }
 
   private daysAgo(days: number): Date {

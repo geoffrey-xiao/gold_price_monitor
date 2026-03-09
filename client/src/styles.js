@@ -2,26 +2,30 @@ import { css } from '@emotion/react';
 export const globalStyles = css `
   :root {
     color-scheme: light;
-    --bg: #f5efe1;
-    --bg-strong: #fffaf0;
-    --surface: rgba(255, 252, 247, 0.9);
-    --surface-strong: rgba(255, 249, 240, 0.98);
-    --border: rgba(84, 58, 24, 0.12);
-    --text: #20160b;
-    --muted: #74614a;
-    --accent: #9b6b20;
-    --accent-strong: #c48b2f;
-    --success: #18794e;
-    --danger: #bf4d28;
-    --shadow: 0 18px 60px rgba(80, 55, 18, 0.08);
-    --radius-xl: 28px;
-    --radius-lg: 20px;
-    --radius-md: 14px;
+    --bg: #f4efe5;
+    --bg-strong: #fbf7ef;
+    --surface: rgba(255, 250, 242, 0.8);
+    --surface-strong: rgba(255, 252, 246, 0.94);
+    --surface-dark: rgba(59, 41, 16, 0.96);
+    --border: rgba(95, 68, 24, 0.14);
+    --border-strong: rgba(108, 79, 28, 0.24);
+    --text: #1d150b;
+    --muted: #6e5b44;
+    --accent: #a46f1e;
+    --accent-strong: #cf9736;
+    --accent-soft: rgba(164, 111, 30, 0.12);
+    --success: #17724b;
+    --danger: #bc4b2b;
+    --shadow: 0 24px 70px rgba(66, 46, 16, 0.09);
+    --shadow-soft: 0 14px 30px rgba(66, 46, 16, 0.06);
+    --radius-xl: 30px;
+    --radius-lg: 22px;
+    --radius-md: 16px;
     font-family: "Space Grotesk", "Avenir Next", "Segoe UI", sans-serif;
     background:
-      radial-gradient(circle at top left, rgba(236, 203, 139, 0.34), transparent 28%),
-      radial-gradient(circle at top right, rgba(132, 180, 160, 0.18), transparent 24%),
-      linear-gradient(180deg, #f3ead8 0%, #efe4d4 100%);
+      radial-gradient(circle at top left, rgba(234, 194, 102, 0.22), transparent 30%),
+      radial-gradient(circle at 80% 18%, rgba(255, 255, 255, 0.75), transparent 22%),
+      linear-gradient(135deg, #f4eedf 0%, #efe6d7 42%, #eadfcd 100%);
   }
 
   * {
@@ -33,6 +37,7 @@ export const globalStyles = css `
     min-width: 320px;
     color: var(--text);
     background: transparent;
+    font-feature-settings: "liga", "kern";
   }
 
   button,

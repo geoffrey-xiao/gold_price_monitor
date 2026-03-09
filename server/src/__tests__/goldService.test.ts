@@ -60,5 +60,27 @@ describe('GoldService', () => {
     expect(response.range).toBe('30d');
     expect(response.points).toHaveLength(1);
   });
-});
 
+  it('falls back to mock spot data when no provider is configured', async () => {
+    const service = new GoldService(null, new MemoryCache());
+
+    const response = await service.getSpot();
+
+    expect(response.source).toBe('Mock data');
+    expect(response.usdPerOunce).toBeGreaterThan(0);
+  });
+
+  it('falls back to mock history data when the provider fails', async () => {
+    const provider = {
+      getLatestSnapshot: vi.fn(),
+      getPreviousCloseSnapshot: vi.fn(),
+      getHistory: vi.fn().mockRejectedValue(new Error('boom'))
+    };
+    const service = new GoldService(provider as never, new MemoryCache());
+
+    const response = await service.getHistory('7d');
+
+    expect(response.source).toBe('Mock data');
+    expect(response.points).toHaveLength(7);
+  });
+});
